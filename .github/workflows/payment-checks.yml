@@ -1,0 +1,39 @@
+name: Payment Code Quality
+
+on: [pull_request, push]
+
+jobs:
+  check-payment-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for @ts-nocheck in payment files
+        run: |
+          if grep -r "@ts-nocheck" src/lib/bakong/ src/lib/payment/ src/app/api/bakong/ 2>/dev/null; then
+            echo "❌ @ts-nocheck found in payment files"
+            exit 1
+          fi
+          echo "✅ No @ts-nocheck found"
+
+      - name: Check for empty catch blocks
+        run: |
+          if grep -rn "catch \{}" src/lib/bakong/ src/lib/payment/ src/app/api/bakong/ 2>/dev/null; then
+            echo "❌ Empty catch block found in payment files"
+            exit 1
+          fi
+          echo "✅ No empty catch blocks"
+
+      - name: Check for hardcoded secrets in log statements
+        run: |
+          if grep -rn 'console\.log.*TOKEN\|console\.log.*SECRET\|console\.log.*API_KEY' src/ 2>/dev/null; then
+            echo "❌ Potential secret leak in log statements"
+            exit 1
+          fi
+          echo "✅ No secret leaks detected"
+
+      - name: Check for console.log in payment files (should use logger)
+        run: |
+          if grep -rn 'console\.\(log\|error\|warn\)' src/lib/bakong/ src/lib/payment/ src/app/api/bakong/ 2>/dev/null; then
+            echo "⚠️  console.* found in payment files — consider using pino logger"
+          fi
